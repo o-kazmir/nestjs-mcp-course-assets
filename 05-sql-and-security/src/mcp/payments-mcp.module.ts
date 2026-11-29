@@ -1,0 +1,31 @@
+import { Module, UseGuards } from '@nestjs/common';
+import { McpModule } from '@nestjs/mcp';
+import { AnalyticsModule } from '../analytics/analytics.module.js';
+import { ApiKeyGuard } from '../auth/api-key.guard.js';
+import { SqlModule } from '../sql/sql.module.js';
+import { PaymentPrompts } from './payment-prompts.js';
+import { PaymentResources } from './payment-resources.js';
+import { PaymentTools } from './payment-tools.js';
+import { SqlTool } from './sql-tool.js';
+
+@Module({
+  imports: [
+    AnalyticsModule,
+    SqlModule,
+    McpModule.forRoot({
+      name: 'payments',
+      version: '1.0.0',
+      instructions:
+        'Аналітика платежів інтернет-магазину. Суми в гривнях, час у UTC. ' +
+        'Дані надходять з вебхуків платіжного провайдера.',
+      // Ендпоінт POST /mcp - звичайний контролер, тож і guard на ньому звичайний
+      decorators: [UseGuards(ApiKeyGuard)],
+      http: {
+        // Захист від DNS rebinding: сторінка в браузері не дістанеться до localhost-сервера
+        allowedHosts: ['localhost', '127.0.0.1'],
+      },
+    }),
+  ],
+  providers: [PaymentTools, PaymentResources, PaymentPrompts, SqlTool],
+})
+export class PaymentsMcpModule {}
